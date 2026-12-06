@@ -17,7 +17,7 @@
       --red: #e53935;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: var(--bg); color: var(--text); margin: 0; padding: 26px 16px 16px; position: relative; overflow-x: hidden; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 28px 16px 16px; position: relative; overflow-x: hidden; }
 
     /* Новогодняя гирлянда сверху */
     .garland { position: fixed; top: 0; left: 0; right: 0; height: 18px; display: flex; justify-content: space-around; z-index: 200; pointer-events: none; }
@@ -37,7 +37,7 @@
     .card { background: var(--sec-bg); padding: 14px; border-radius: 12px; position: relative; border: 1px solid rgba(255,255,255,0.06); }
     .card.clickable { cursor: pointer; }
     .card.clickable:active { opacity: 0.8; }
-    .card.full { grid-column: span 2; }
+    .card.full { grid-column: span 2; background: var(--sec-bg); }
     .label { font-size: 12px; color: var(--hint); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
     .val { font-size: 20px; font-weight: 700; }
     .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; position: relative; z-index: 10; }
@@ -242,8 +242,8 @@
             ${isSold ? `<div class="car-sub" style="margin-top:2px;">Даня: ${fmt(car.danya)} | Дима: ${fmt(car.dima)}</div>` : ''}
           </div>
           <div class="car-actions">
-            ${isSold
-              ? `<div class="profit pos">+${fmt(car.profit)}</div>`
+            ${isSold 
+              ? `<div class="profit pos">+${fmt(car.profit)}</div>` 
               : `<button class="btn btn-small" onclick="openSell(${car.row}, '${car.name.replace(/'/g, "\'")}')">Продать</button>`
             }
             <button class="btn btn-small btn-sec" style="border: 1px solid rgba(125,139,153,0.3);" onclick="openEditCar(${car.row})">✎ Изм.</button>
