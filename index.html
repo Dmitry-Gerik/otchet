@@ -37,13 +37,12 @@
     .card { background: var(--sec-bg); padding: 14px; border-radius: 12px; position: relative; border: 1px solid rgba(255,255,255,0.06); }
     .card.clickable { cursor: pointer; }
     .card.clickable:active { opacity: 0.8; }
-    .card.full { grid-column: span 2; background: linear-gradient(135deg, #163a5f, #8b1e24); border: 1px solid rgba(255,255,255,0.12); }
+    .card.full { grid-column: span 2; }
     .label { font-size: 12px; color: var(--hint); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
-    .card.full .label { color: rgba(255,255,255,0.85); }
     .val { font-size: 20px; font-weight: 700; }
     .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; position: relative; z-index: 10; }
     .btn-sec { background: var(--sec-bg); color: var(--text); }
-    .btn-small { padding: 6px 10px; font-size: 12px; width: auto; margin: 0; border-radius: 8px; background: var(--btn); }
+    .btn-small { padding: 6px 10px; font-size: 12px; width: auto; margin: 0; border-radius: 8px; }
     
     .controls { margin: 16px 0 12px; position: relative; z-index: 10; }
     .search-input { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(125,139,153,0.3); background: var(--sec-bg); color: var(--text); font-size: 15px; margin-bottom: 8px; }
@@ -62,7 +61,7 @@
 
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); padding: 20px; align-items: center; justify-content: center; z-index: 300; }
     .modal.active { display: flex; }
-    .modal-box { background: var(--bg); width: 100%; max-width: 400px; padding: 20px; border-radius: 16px; }
+    .modal-box { background: var(--bg); width: 100%; max-width: 400px; padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); }
     .modal-box input { width: 100%; padding: 12px; margin: 6px 0 14px; border-radius: 10px; border: 1px solid var(--hint); background: var(--sec-bg); color: var(--text); font-size: 16px; }
     .loader { text-align: center; padding: 20px; color: var(--hint); }
   </style>
@@ -86,7 +85,7 @@
       <div class="label"><span>Все деньги Димы</span><span>✎</span></div>
       <div class="val" id="dima">0 ₽</div>
     </div>
-    <div class="card full clickable" style="background: var(--sec-bg); border: none; display: flex; justify-content: space-between; align-items: center;" onclick="openEditSummary('tools', 'Потрачено на инструменты')">
+    <div class="card full clickable" style="display: flex; justify-content: space-between; align-items: center;" onclick="openEditSummary('tools', 'Потрачено на инструменты')">
       <div>
         <div class="label"><span>Потрачено на инструменты</span><span style="margin-left:6px;">✎</span></div>
         <div class="val" id="tools" style="font-size: 17px;">0 ₽</div>
@@ -243,8 +242,8 @@
             ${isSold ? `<div class="car-sub" style="margin-top:2px;">Даня: ${fmt(car.danya)} | Дима: ${fmt(car.dima)}</div>` : ''}
           </div>
           <div class="car-actions">
-            ${isSold 
-              ? `<div class="profit pos">+${fmt(car.profit)}</div>` 
+            ${isSold
+              ? `<div class="profit pos">+${fmt(car.profit)}</div>`
               : `<button class="btn btn-small" onclick="openSell(${car.row}, '${car.name.replace(/'/g, "\'")}')">Продать</button>`
             }
             <button class="btn btn-small btn-sec" style="border: 1px solid rgba(125,139,153,0.3);" onclick="openEditCar(${car.row})">✎ Изм.</button>
