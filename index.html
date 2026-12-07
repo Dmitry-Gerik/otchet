@@ -59,10 +59,10 @@
 
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); padding: 20px; align-items: center; justify-content: center; z-index: 300; }
     .modal.active { display: flex; }
-    .modal-box { background: var(--bg); width: 100%; max-width: 400px; padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); max-height: 90vh; overflow-y: auto; }
+    .modal-box { background: var(--bg); width: 100%; max-width: 400px; padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); }
     .modal-box input { width: 100%; padding: 12px; margin: 6px 0 12px; border-radius: 10px; border: 1px solid var(--hint); background: var(--sec-bg); color: var(--text); font-size: 16px; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .total-preview { font-size: 13px; color: var(--hint); margin-bottom: 12px; text-align: right; }
+    .total-preview { font-size: 13px; color: var(--btn); font-weight: 600; margin-bottom: 12px; }
     .loader { text-align: center; padding: 20px; color: var(--hint); }
   </style>
 </head>
@@ -93,7 +93,7 @@
     </div>
   </div>
 
-  <button class="btn" onclick="openAddModal()">+ Добавить машину</button>
+  <button class="btn" onclick="openModal('addModal')">+ Добавить машину</button>
 
   <div class="controls">
     <input type="text" class="search-input" id="searchInput" placeholder="Поиск по модели авто..." oninput="applyFilters()">
@@ -115,11 +115,11 @@
       <div class="row-2">
         <div>
           <label class="label">Вложил Даня (₽)</label>
-          <input type="number" id="carDanyaIn" placeholder="0" oninput="updateCostPreview('add')">
+          <input type="number" id="carDanyaCost" placeholder="38000" oninput="updateAddPreview()">
         </div>
         <div>
           <label class="label">Вложил Дима (₽)</label>
-          <input type="number" id="carDimaIn" placeholder="0" oninput="updateCostPreview('add')">
+          <input type="number" id="carDimaCost" placeholder="0" oninput="updateAddPreview()">
         </div>
       </div>
       <div class="total-preview" id="addTotalPreview">Общий себес: 0 ₽</div>
@@ -140,11 +140,11 @@
       <div class="row-2">
         <div>
           <label class="label">Вложил Даня (₽)</label>
-          <input type="number" id="editCarDanyaIn" oninput="updateCostPreview('edit')">
+          <input type="number" id="editCarDanyaCost" oninput="updateEditPreview()">
         </div>
         <div>
           <label class="label">Вложил Дима (₽)</label>
-          <input type="number" id="editCarDimaIn" oninput="updateCostPreview('edit')">
+          <input type="number" id="editCarDimaCost" oninput="updateEditPreview()">
         </div>
       </div>
       <div class="total-preview" id="editTotalPreview">Общий себес: 0 ₽</div>
@@ -221,16 +221,16 @@
       return Number(num).toLocaleString('ru-RU') + ' ₽';
     }
 
-    function updateCostPreview(mode) {
-      if (mode === 'add') {
-        const d1 = Number(document.getElementById('carDanyaIn').value) || 0;
-        const d2 = Number(document.getElementById('carDimaIn').value) || 0;
-        document.getElementById('addTotalPreview').innerText = 'Общий себес: ' + fmt(d1 + d2);
-      } else {
-        const d1 = Number(document.getElementById('editCarDanyaIn').value) || 0;
-        const d2 = Number(document.getElementById('editCarDimaIn').value) || 0;
-        document.getElementById('editTotalPreview').innerText = 'Общий себес: ' + fmt(d1 + d2);
-      }
+    function updateAddPreview() {
+      const d1 = Number(document.getElementById('carDanyaCost').value) || 0;
+      const d2 = Number(document.getElementById('carDimaCost').value) || 0;
+      document.getElementById('addTotalPreview').innerText = 'Общий себес: ' + fmt(d1 + d2);
+    }
+
+    function updateEditPreview() {
+      const d1 = Number(document.getElementById('editCarDanyaCost').value) || 0;
+      const d2 = Number(document.getElementById('editCarDimaCost').value) || 0;
+      document.getElementById('editTotalPreview').innerText = 'Общий себес: ' + fmt(d1 + d2);
     }
 
     function setFilter(filter) {
@@ -261,14 +261,16 @@
       }
       cars.forEach(car => {
         const isSold = car.sold > 0;
+        const danyaIn = car.danyaCost !== undefined ? car.danyaCost : car.cost;
+        const dimaIn = car.dimaCost !== undefined ? car.dimaCost : 0;
         const div = document.createElement('div');
         div.className = 'car-item';
         div.innerHTML = `
           <div class="car-info">
             <div class="car-title">${car.name}</div>
             <div class="car-sub">Себес: ${fmt(car.cost)} ${isSold ? '• Продана: ' + fmt(car.sold) : '• В продаже'}</div>
-            <div class="car-sub" style="margin-top:2px;">Вложили — Даня: ${fmt(car.danyaIn)} | Дима: ${fmt(car.dimaIn)}</div>
-            ${isSold ? `<div class="car-sub" style="margin-top:2px; color:#a3b8cc;">Забрали — Даня: ${fmt(car.danya)} | Дима: ${fmt(car.dima)}</div>` : ''}
+            <div class="car-sub">Вложили — Даня: ${fmt(danyaIn)} | Дима: ${fmt(dimaIn)}</div>
+            ${isSold ? `<div class="car-sub">Забрали — Даня: ${fmt(car.danya)} | Дима: ${fmt(car.dima)}</div>` : ''}
           </div>
           <div class="car-actions">
             ${isSold 
@@ -312,23 +314,18 @@
       render(data);
     }
 
-    function openAddModal() {
-      document.getElementById('carName').value = '';
-      document.getElementById('carDanyaIn').value = '';
-      document.getElementById('carDimaIn').value = '';
-      document.getElementById('carSold').value = '0';
-      updateCostPreview('add');
-      openModal('addModal');
-    }
-
     function saveCar() {
       const name = document.getElementById('carName').value;
-      const danyaIn = document.getElementById('carDanyaIn').value;
-      const dimaIn = document.getElementById('carDimaIn').value;
+      const danyaCost = document.getElementById('carDanyaCost').value;
+      const dimaCost = document.getElementById('carDimaCost').value;
       const sold = document.getElementById('carSold').value;
-      if (!name) return alert('Введите модель авто');
-      if (!danyaIn && !dimaIn) return alert('Укажите, кто сколько вложил');
-      sendAction({ action: 'addCar', name, danyaIn, dimaIn, sold });
+      if (!name || (danyaCost === '' && dimaCost === '')) return alert('Введите модель и вложения');
+      document.getElementById('carName').value = '';
+      document.getElementById('carDanyaCost').value = '';
+      document.getElementById('carDimaCost').value = '';
+      document.getElementById('carSold').value = '0';
+      updateAddPreview();
+      sendAction({ action: 'addCar', name, danyaCost: Number(danyaCost) || 0, dimaCost: Number(dimaCost) || 0, sold });
     }
 
     function openEditCar(row) {
@@ -336,21 +333,21 @@
       if (!car) return;
       document.getElementById('editCarRow').value = car.row;
       document.getElementById('editCarName').value = car.name;
-      document.getElementById('editCarDanyaIn').value = car.danyaIn;
-      document.getElementById('editCarDimaIn').value = car.dimaIn;
+      document.getElementById('editCarDanyaCost').value = car.danyaCost !== undefined ? car.danyaCost : car.cost;
+      document.getElementById('editCarDimaCost').value = car.dimaCost !== undefined ? car.dimaCost : 0;
       document.getElementById('editCarSold').value = car.sold;
-      updateCostPreview('edit');
+      updateEditPreview();
       openModal('editCarModal');
     }
 
     function saveEditCar() {
       const row = document.getElementById('editCarRow').value;
       const name = document.getElementById('editCarName').value;
-      const danyaIn = document.getElementById('editCarDanyaIn').value;
-      const dimaIn = document.getElementById('editCarDimaIn').value;
+      const danyaCost = document.getElementById('editCarDanyaCost').value;
+      const dimaCost = document.getElementById('editCarDimaCost').value;
       const sold = document.getElementById('editCarSold').value;
-      if (!name) return alert('Введите модель авто');
-      sendAction({ action: 'editCar', row, name, danyaIn, dimaIn, sold });
+      if (!name) return alert('Заполните модель');
+      sendAction({ action: 'editCar', row, name, danyaCost: Number(danyaCost) || 0, dimaCost: Number(dimaCost) || 0, sold });
     }
 
     function openSell(row, name) {
