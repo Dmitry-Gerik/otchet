@@ -17,7 +17,7 @@
       --red: #e53935;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: var(--bg); color: var(--text); margin: 0; padding: 28px 16px 16px; position: relative; overflow-x: hidden; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 28px 16px 32px; position: relative; overflow-x: hidden; }
 
     .garland { position: fixed; top: 0; left: 0; right: 0; height: 18px; display: flex; justify-content: space-around; z-index: 200; pointer-events: none; }
     .bulb { width: 10px; height: 14px; border-radius: 50%; animation: glow 1.5s infinite alternate; }
@@ -46,6 +46,7 @@
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
 
     .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; position: relative; z-index: 10; }
+    .btn:disabled { opacity: 0.5; pointer-events: none; }
     .btn-sec { background: var(--sec-bg); color: var(--text); }
     .btn-danger { background: rgba(229, 57, 53, 0.15); color: var(--red); border: 1px solid rgba(229, 57, 53, 0.4); }
     .btn-small { padding: 6px 10px; font-size: 12px; width: auto; margin: 0; border-radius: 8px; }
@@ -64,20 +65,23 @@
     .action-row { display: flex; gap: 6px; }
     .profit { font-weight: 700; font-size: 15px; }
     .pos { color: var(--green); }
+    .neg { color: var(--red); }
 
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); padding: 20px; align-items: center; justify-content: center; z-index: 300; }
     .modal.active { display: flex; }
-    .modal-box { background: var(--bg); width: 100%; max-width: 400px; padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); }
+    .modal-box { background: var(--bg); width: 100%; max-width: 400px; padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); max-height: 90vh; overflow-y: auto; }
     .modal-box input { width: 100%; padding: 12px; margin: 6px 0 12px; border-radius: 10px; border: 1px solid var(--hint); background: var(--sec-bg); color: var(--text); font-size: 16px; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .total-preview { font-size: 13px; color: var(--btn); font-weight: 600; margin-bottom: 12px; }
     .loader { text-align: center; padding: 20px; color: var(--hint); }
+    .sync-badge { position: fixed; bottom: 12px; right: 12px; background: var(--sec-bg); color: var(--text); padding: 6px 12px; border-radius: 20px; font-size: 12px; border: 1px solid rgba(255,255,255,0.15); z-index: 400; display: none; }
   </style>
 </head>
 <body>
 
   <div class="garland" id="garland"></div>
   <div class="snow-container" id="snowContainer"></div>
+  <div class="sync-badge" id="syncBadge">Сохранение...</div>
 
   <div class="grid">
     <div class="card full clickable" onclick="openBankModal()">
@@ -135,9 +139,32 @@
           <input type="number" id="editBankDima" oninput="updateBankModalPreview()">
         </div>
       </div>
-      <div class="total-preview" id="bankRemainderPreview">Нераспределенный остаток: 0 ₽</div>
-      <button class="btn" onclick="saveBankAndShares()">Сохранить банк</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
+      <div class="total-preview" id="bankRemainderPreview">Остаток: 0 ₽</div>
+      <button class="btn" onclick="saveBankAndShares()">Сохранить</button>
+      <button class="btn btn-sec" onclick="closeModal('bankModal')">Отмена</button>
+    </div>
+  </div>
+
+  <!-- Модалка добавления расхода на инструменты -->
+  <div class="modal" id="toolsModal">
+    <div class="modal-box">
+      <h3 style="margin-top:0">Расход на инструменты</h3>
+      <p style="font-size:13px; color:var(--hint); margin-top:-6px;">Сумма вычтется из общего банка и поровну из долей Дани и Димы.</p>
+      <label class="label">Сумма расхода (₽)</label>
+      <input type="number" id="addToolsAmount" placeholder="Например: 5000">
+      <button class="btn" onclick="saveAddTools()">Добавить расход</button>
+      <button class="btn btn-sec" onclick="closeModal('toolsModal')">Отмена</button>
+    </div>
+  </div>
+
+  <!-- Модалка прямого редактирования инструментов -->
+  <div class="modal" id="editToolsModal">
+    <div class="modal-box">
+      <h3 style="margin-top:0">Изменить сумму инструментов</h3>
+      <label class="label">Общая сумма инструментов (₽)</label>
+      <input type="number" id="editToolsTotal">
+      <button class="btn" onclick="saveEditTools()">Сохранить</button>
+      <button class="btn btn-sec" onclick="closeModal('editToolsModal')">Отмена</button>
     </div>
   </div>
 
@@ -145,338 +172,361 @@
   <div class="modal" id="addModal">
     <div class="modal-box">
       <h3 style="margin-top:0">Новая машина</h3>
-      <label class="label">Модель (например: ВАЗ 2107)</label>
-      <input type="text" id="carName" placeholder="ВАЗ 2107">
+      <label class="label">Марка и модель</label>
+      <input type="text" id="addCarName" placeholder="Например: Lada Priora">
       <div class="row-2">
         <div>
           <label class="label">Вложил Даня (₽)</label>
-          <input type="number" id="carDanyaCost" placeholder="38000" oninput="updateAddPreview()">
+          <input type="number" id="addDanyaCost" placeholder="0" oninput="updateAddCarPreview()">
         </div>
         <div>
           <label class="label">Вложил Дима (₽)</label>
-          <input type="number" id="carDimaCost" placeholder="0" oninput="updateAddPreview()">
+          <input type="number" id="addDimaCost" placeholder="0" oninput="updateAddCarPreview()">
         </div>
       </div>
-      <div class="total-preview" id="addTotalPreview">Общий себес: 0 ₽</div>
-      <label class="label">Продана за (0 если еще в продаже)</label>
-      <input type="number" id="carSold" placeholder="0" value="0">
-      <button class="btn" onclick="saveCar()">Сохранить</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
+      <div class="total-preview" id="addTotalCostPreview">Общий расход: 0 ₽</div>
+      <label class="label">Цена продажи (0 если еще в продаже)</label>
+      <input type="number" id="addCarSold" placeholder="0">
+      <button class="btn" onclick="saveAddCar()">Сохранить машину</button>
+      <button class="btn btn-sec" onclick="closeModal('addModal')">Отмена</button>
     </div>
   </div>
 
   <!-- Модалка редактирования машины -->
-  <div class="modal" id="editCarModal">
+  <div class="modal" id="editModal">
     <div class="modal-box">
       <h3 style="margin-top:0">Редактировать авто</h3>
       <input type="hidden" id="editCarRow">
-      <label class="label">Модель</label>
+      <label class="label">Марка и модель</label>
       <input type="text" id="editCarName">
       <div class="row-2">
         <div>
           <label class="label">Вложил Даня (₽)</label>
-          <input type="number" id="editCarDanyaCost" oninput="updateEditPreview()">
+          <input type="number" id="editDanyaCost" oninput="updateEditCarPreview()">
         </div>
         <div>
           <label class="label">Вложил Дима (₽)</label>
-          <input type="number" id="editCarDimaCost" oninput="updateEditPreview()">
+          <input type="number" id="editDimaCost" oninput="updateEditCarPreview()">
         </div>
       </div>
-      <div class="total-preview" id="editTotalPreview">Общий себес: 0 ₽</div>
-      <label class="label">Продана за (₽, 0 если в продаже)</label>
+      <div class="total-preview" id="editTotalCostPreview">Общий расход: 0 ₽</div>
+      <label class="label">Цена продажи (0 если в продаже)</label>
       <input type="number" id="editCarSold">
       <button class="btn" onclick="saveEditCar()">Сохранить изменения</button>
-      <button class="btn btn-danger" onclick="deleteCarFromModal()">🗑 Удалить машину</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
+      <button class="btn btn-danger" onclick="deleteCurrentCar()">Удалить машину</button>
+      <button class="btn btn-sec" onclick="closeModal('editModal')">Отмена</button>
     </div>
   </div>
 
-  <!-- Модалка быстрой продажи -->
+  <!-- Модалка продажи машины -->
   <div class="modal" id="sellModal">
     <div class="modal-box">
-      <h3 style="margin-top:0" id="sellTitle">Продать авто</h3>
-      <input type="hidden" id="sellRow">
-      <label class="label">Сумма продажи (₽)</label>
-      <input type="number" id="sellPrice" placeholder="45000">
-      <button class="btn" onclick="confirmSell()">Подтвердить продажу</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
-    </div>
-  </div>
-
-  <!-- Модалка добавления расхода на инструменты -->
-  <div class="modal" id="toolsModal">
-    <div class="modal-box">
-      <h3 style="margin-top:0">Добавить расход на инструменты</h3>
-      <label class="label">Сумма (₽, вычтется из банка 50/50)</label>
-      <input type="number" id="toolsAmount" placeholder="1500">
-      <button class="btn" onclick="saveTools()">Добавить</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
-    </div>
-  </div>
-
-  <!-- Модалка редактирования инструментов -->
-  <div class="modal" id="editToolsModal">
-    <div class="modal-box">
-      <h3 style="margin-top:0">Потрачено на инструменты</h3>
-      <label class="label">Новое значение (₽)</label>
-      <input type="number" id="editToolsValue">
-      <button class="btn" onclick="saveToolsEdit()">Сохранить</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
+      <h3 style="margin-top:0">Продажа авто</h3>
+      <input type="hidden" id="sellCarRow">
+      <div id="sellCarTitle" style="font-weight:600; margin-bottom:12px;"></div>
+      <label class="label">За сколько продали (₽)</label>
+      <input type="number" id="sellCarPrice" placeholder="Введите сумму продажи">
+      <button class="btn" onclick="saveSellCar()">Подтвердить продажу</button>
+      <button class="btn btn-sec" onclick="closeModal('sellModal')">Отмена</button>
     </div>
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbwlI4c3rwSoJ6gwTiaEux4y0gwuMowKSBMTh0lIHpQWnoMShyHngQA8oW4PcBYdLYsM/exec";
-    const tg = window.Telegram.WebApp;
-    tg.expand();
+    // ВСТАВЬТЕ СЮДА URL ВАШЕГО ВЕБ-ПРИЛОЖЕНИЯ GOOGLE APPS SCRIPT
+    const API_URL = 'https://script.google.com/macros/s/ВАШ_ID_СКРИПТА/exec';
 
-    const garland = document.getElementById('garland');
-    for (let i = 0; i < 16; i++) {
-      const b = document.createElement('div');
-      b.className = 'bulb';
-      garland.appendChild(b);
-    }
-    const snowContainer = document.getElementById('snowContainer');
-    const flakes = ['❄', '❅', '❆', '•'];
-    for (let i = 0; i < 22; i++) {
-      const s = document.createElement('div');
-      s.className = 'snowflake';
-      s.innerText = flakes[Math.floor(Math.random() * flakes.length)];
-      s.style.left = Math.random() * 100 + 'vw';
-      s.style.fontSize = (Math.random() * 10 + 10) + 'px';
-      s.style.animationDuration = (Math.random() * 5 + 5) + 's';
-      s.style.animationDelay = (Math.random() * 5) + 's';
-      snowContainer.appendChild(s);
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
     }
 
-    let appData = { summary: { bank: 0, danyaTotal: 0, dimaTotal: 0, tools: 0 }, cars: [] };
+    let appState = {
+      summary: { tools: 0, bank: 0, danyaTotal: 0, dimaTotal: 0 },
+      cars: []
+    };
     let currentFilter = 'all';
 
+    function initDecor() {
+      const garland = document.getElementById('garland');
+      for (let i = 0; i < 16; i++) {
+        const b = document.createElement('div');
+        b.className = 'bulb';
+        garland.appendChild(b);
+      }
+      const snow = document.getElementById('snowContainer');
+      for (let i = 0; i < 18; i++) {
+        const s = document.createElement('div');
+        s.className = 'snowflake';
+        s.innerText = '❄';
+        s.style.left = Math.random() * 100 + 'vw';
+        s.style.fontSize = (8 + Math.random() * 10) + 'px';
+        s.style.animationDuration = (6 + Math.random() * 10) + 's';
+        s.style.animationDelay = Math.random() * 5 + 's';
+        snow.appendChild(s);
+      }
+    }
+
     function fmt(num) {
-      return Number(num).toLocaleString('ru-RU') + ' ₽';
+      return Math.round(Number(num) || 0).toLocaleString('ru-RU') + ' ₽';
     }
 
-    function updateAddPreview() {
-      const d1 = Number(document.getElementById('carDanyaCost').value) || 0;
-      const d2 = Number(document.getElementById('carDimaCost').value) || 0;
-      document.getElementById('addTotalPreview').innerText = 'Общий себес: ' + fmt(d1 + d2);
+    function setSyncing(isSyncing, text = 'Сохранение...') {
+      const badge = document.getElementById('syncBadge');
+      badge.innerText = text;
+      badge.style.display = isSyncing ? 'block' : 'none';
+      document.querySelectorAll('.modal .btn').forEach(btn => btn.disabled = isSyncing);
     }
 
-    function updateEditPreview() {
-      const d1 = Number(document.getElementById('editCarDanyaCost').value) || 0;
-      const d2 = Number(document.getElementById('editCarDimaCost').value) || 0;
-      document.getElementById('editTotalPreview').innerText = 'Общий себес: ' + fmt(d1 + d2);
+    async function loadData() {
+      try {
+        const cached = localStorage.getItem('auto_app_cache');
+        if (cached) {
+          appState = JSON.parse(cached);
+          renderUI();
+        }
+
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          appState = data;
+          localStorage.setItem('auto_app_cache', JSON.stringify(data));
+          renderUI();
+        }
+      } catch (e) {
+        console.error('Ошибка загрузки:', e);
+        document.getElementById('carsList').innerHTML = '<div class="loader">Ошибка загрузки данных. Проверьте API_URL.</div>';
+      }
     }
 
-    function updateBankModalPreview() {
-      const b = Number(document.getElementById('editBankTotal').value) || 0;
-      const d1 = Number(document.getElementById('editBankDanya').value) || 0;
-      const d2 = Number(document.getElementById('editBankDima').value) || 0;
-      const rem = b - d1 - d2;
-      const el = document.getElementById('bankRemainderPreview');
-      el.innerText = 'Нераспределенный остаток: ' + fmt(rem);
-      el.style.color = rem < 0 ? 'var(--red)' : 'var(--btn)';
+    async function sendAction(payload) {
+      setSyncing(true, 'Сохранение в таблицу...');
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          appState = data;
+          localStorage.setItem('auto_app_cache', JSON.stringify(data));
+          renderUI();
+          if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+          return true;
+        } else {
+          alert('Ошибка сервера: ' + (data.message || 'Неизвестная ошибка'));
+          return false;
+        }
+      } catch (e) {
+        console.error('Ошибка сохранения:', e);
+        alert('Не удалось сохранить данные. Проверьте интернет или настройки доступа скрипта.');
+        return false;
+      } finally {
+        setSyncing(false);
+      }
     }
 
-    function setFilter(filter) {
-      currentFilter = filter;
+    function renderUI() {
+      const { bank, danyaTotal, dimaTotal, tools } = appState.summary;
+      document.getElementById('bank').innerText = fmt(bank);
+      document.getElementById('danya').innerText = fmt(danyaTotal);
+      document.getElementById('dima').innerText = fmt(dimaTotal);
+      document.getElementById('tools').innerText = fmt(tools);
+
+      const remainder = bank - (danyaTotal + dimaTotal);
+      document.getElementById('freeRemainder').innerText = fmt(remainder);
+
+      const totalShares = Math.max(0, danyaTotal) + Math.max(0, dimaTotal);
+      if (totalShares > 0) {
+        const danyaPct = (Math.max(0, danyaTotal) / totalShares) * 100;
+        document.getElementById('barDanya').style.width = danyaPct + '%';
+        document.getElementById('barDima').style.width = (100 - danyaPct) + '%';
+      } else {
+        document.getElementById('barDanya').style.width = '50%';
+        document.getElementById('barDima').style.width = '50%';
+      }
+
+      applyFilters();
+    }
+
+    function setFilter(flt) {
+      currentFilter = flt;
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('flt-' + filter).classList.add('active');
+      document.getElementById('flt-' + flt).classList.add('active');
       applyFilters();
     }
 
     function applyFilters() {
       const query = document.getElementById('searchInput').value.toLowerCase().trim();
-      const filtered = appData.cars.slice().reverse().filter(car => {
-        const matchesSearch = car.name.toLowerCase().includes(query);
-        const isSold = car.sold > 0;
-        if (currentFilter === 'active') return matchesSearch && !isSold;
-        if (currentFilter === 'sold') return matchesSearch && isSold;
-        return matchesSearch;
-      });
-      renderCarsList(filtered);
-    }
-
-    function renderCarsList(cars) {
       const list = document.getElementById('carsList');
-      list.innerHTML = '';
-      if (cars.length === 0) {
-        list.innerHTML = '<div class="loader">Ничего не найдено</div>';
+
+      const filtered = appState.cars.filter(car => {
+        const matchesSearch = car.name.toLowerCase().includes(query);
+        if (!matchesSearch) return false;
+        if (currentFilter === 'active') return car.sold <= 0;
+        if (currentFilter === 'sold') return car.sold > 0;
+        return true;
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = '<div class="loader">Машин не найдено</div>';
         return;
       }
-      cars.forEach(car => {
+
+      list.innerHTML = filtered.slice().reverse().map(car => {
         const isSold = car.sold > 0;
-        const danyaIn = car.danyaCost !== undefined ? car.danyaCost : car.cost;
-        const dimaIn = car.dimaCost !== undefined ? car.dimaCost : 0;
-        const safeName = car.name.replace(/'/g, "\'");
-        const div = document.createElement('div');
-        div.className = 'car-item';
-        div.innerHTML = `
-          <div class="car-info">
-            <div class="car-title">${car.name}</div>
-            <div class="car-sub">Себес: ${fmt(car.cost)} ${isSold ? '• Продана: ' + fmt(car.sold) : '• В продаже'}</div>
-            <div class="car-sub">Вложили — Даня: ${fmt(danyaIn)} | Дима: ${fmt(dimaIn)}</div>
-            ${isSold ? `<div class="car-sub" style="color: var(--text); margin-top:2px;">Забрали — Даня: ${fmt(car.danya)} | Дима: ${fmt(car.dima)}</div>` : ''}
-          </div>
-          <div class="car-actions">
-            ${isSold 
-              ? `<div class="profit pos">+${fmt(car.profit)}</div>` 
-              : `<button class="btn btn-small" onclick="openSell(${car.row}, '${safeName}')">Продать</button>`
-            }
-            <div class="action-row">
-              <button class="btn btn-small btn-sec" style="border: 1px solid rgba(125,139,153,0.3);" onclick="openEditCar(${car.row})">✎ Изм.</button>
-              <button class="btn btn-small btn-danger" onclick="confirmDeleteCar(${car.row}, '${safeName}')">🗑</button>
+        const profitClass = isSold ? (car.profit >= 0 ? 'pos' : 'neg') : '';
+        const statusText = isSold
+          ? `Продана за ${fmt(car.sold)}`
+          : `В продаже (Даня: ${fmt(car.danyaCost)}, Дима: ${fmt(car.dimaCost)})`;
+
+        return `
+          <div class="car-item">
+            <div class="car-info">
+              <div class="car-title">${car.name}</div>
+              <div class="car-sub">Расход: ${fmt(car.cost)} • ${statusText}</div>
+            </div>
+            <div class="car-actions">
+              <div class="profit ${profitClass}">${isSold ? (car.profit >= 0 ? '+' : '') + fmt(car.profit) : 'В работе'}</div>
+              <div class="action-row">
+                ${!isSold ? `<button class="btn btn-small" onclick="openSellModal(${car.row})">Продать</button>` : ''}
+                <button class="btn btn-small btn-sec" onclick="openEditModal(${car.row})">✎</button>
+              </div>
             </div>
           </div>
         `;
-        list.appendChild(div);
-      });
+      }).join('');
     }
 
-    function render(data) {
-      appData = data;
-      const bank = Number(data.summary.bank) || 0;
-      const danya = Number(data.summary.danyaTotal) || 0;
-      const dima = Number(data.summary.dimaTotal) || 0;
-      const rem = bank - danya - dima;
-
-      document.getElementById('bank').innerText = fmt(bank);
-      document.getElementById('danya').innerText = fmt(danya);
-      document.getElementById('dima').innerText = fmt(dima);
-      document.getElementById('tools').innerText = fmt(data.summary.tools);
-      document.getElementById('freeRemainder').innerText = fmt(rem);
-
-      const base = Math.max(bank, danya + dima, 1);
-      const pDanya = Math.max(0, Math.min(100, (danya / base) * 100));
-      const pDima = Math.max(0, Math.min(100 - pDanya, (dima / base) * 100));
-      document.getElementById('barDanya').style.width = pDanya + '%';
-      document.getElementById('barDima').style.width = pDima + '%';
-
-      applyFilters();
+    function openModal(id) {
+      document.getElementById(id).classList.add('active');
     }
-
-    async function loadData() {
-      try {
-        const res = await fetch(API_URL + '?t=' + Date.now());
-        const data = await res.json();
-        render(data);
-      } catch (e) {
-        document.getElementById('carsList').innerHTML = '<div class="loader">Ошибка загрузки данных</div>';
-      }
-    }
-
-    async function sendAction(payload) {
-      closeModals();
-      document.getElementById('carsList').innerHTML = '<div class="loader">Сохранение...</div>';
-      try {
-        const url = API_URL + '?payload=' + encodeURIComponent(JSON.stringify(payload)) + '&t=' + Date.now();
-        const res = await fetch(url);
-        const data = await res.json();
-        render(data);
-      } catch (e) {
-        alert('Ошибка связи с таблицей. Проверьте интернет и попробуйте снова.');
-        loadData();
-      }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
     }
 
     function openBankModal() {
-      document.getElementById('editBankTotal').value = appData.summary.bank;
-      document.getElementById('editBankDanya').value = appData.summary.danyaTotal;
-      document.getElementById('editBankDima').value = appData.summary.dimaTotal;
+      document.getElementById('editBankTotal').value = appState.summary.bank;
+      document.getElementById('editBankDanya').value = appState.summary.danyaTotal;
+      document.getElementById('editBankDima').value = appState.summary.dimaTotal;
       updateBankModalPreview();
       openModal('bankModal');
     }
-
-    function saveBankAndShares() {
-      const bank = Number(document.getElementById('editBankTotal').value) || 0;
-      const danya = Number(document.getElementById('editBankDanya').value) || 0;
-      const dima = Number(document.getElementById('editBankDima').value) || 0;
-      sendAction({ action: 'editBankAndShares', bank, danya, dima });
+    function updateBankModalPreview() {
+      const b = Number(document.getElementById('editBankTotal').value) || 0;
+      const da = Number(document.getElementById('editBankDanya').value) || 0;
+      const di = Number(document.getElementById('editBankDima').value) || 0;
+      document.getElementById('bankRemainderPreview').innerText = 'Нераспределенный остаток: ' + fmt(b - (da + di));
+    }
+    async function saveBankAndShares() {
+      const ok = await sendAction({
+        action: 'editBankAndShares',
+        bank: Number(document.getElementById('editBankTotal').value) || 0,
+        danya: Number(document.getElementById('editBankDanya').value) || 0,
+        dima: Number(document.getElementById('editBankDima').value) || 0
+      });
+      if (ok) closeModal('bankModal');
     }
 
-    function saveCar() {
-      const name = document.getElementById('carName').value;
-      const danyaCost = document.getElementById('carDanyaCost').value;
-      const dimaCost = document.getElementById('carDimaCost').value;
-      const sold = document.getElementById('carSold').value;
-      if (!name || (danyaCost === '' && dimaCost === '')) return alert('Введите модель и вложения');
-      document.getElementById('carName').value = '';
-      document.getElementById('carDanyaCost').value = '';
-      document.getElementById('carDimaCost').value = '';
-      document.getElementById('carSold').value = '0';
-      updateAddPreview();
-      sendAction({ action: 'addCar', name, danyaCost: Number(danyaCost) || 0, dimaCost: Number(dimaCost) || 0, sold });
+    async function saveAddTools() {
+      const amount = Number(document.getElementById('addToolsAmount').value) || 0;
+      if (amount <= 0) return alert('Введите сумму больше 0');
+      const ok = await sendAction({ action: 'addTools', amount });
+      if (ok) {
+        document.getElementById('addToolsAmount').value = '';
+        closeModal('toolsModal');
+      }
+    }
+    function openEditTools() {
+      document.getElementById('editToolsTotal').value = appState.summary.tools;
+      openModal('editToolsModal');
+    }
+    async function saveEditTools() {
+      const value = Number(document.getElementById('editToolsTotal').value) || 0;
+      const ok = await sendAction({ action: 'editTools', value });
+      if (ok) closeModal('editToolsModal');
     }
 
-    function openEditCar(row) {
-      const car = appData.cars.find(c => c.row === row);
-      if (!car) return;
-      document.getElementById('editCarRow').value = car.row;
-      document.getElementById('editCarName').value = car.name;
-      document.getElementById('editCarDanyaCost').value = car.danyaCost !== undefined ? car.danyaCost : car.cost;
-      document.getElementById('editCarDimaCost').value = car.dimaCost !== undefined ? car.dimaCost : 0;
-      document.getElementById('editCarSold').value = car.sold;
-      updateEditPreview();
-      openModal('editCarModal');
+    function updateAddCarPreview() {
+      const da = Number(document.getElementById('addDanyaCost').value) || 0;
+      const di = Number(document.getElementById('addDimaCost').value) || 0;
+      document.getElementById('addTotalCostPreview').innerText = 'Общий расход: ' + fmt(da + di);
     }
-
-    function saveEditCar() {
-      const row = document.getElementById('editCarRow').value;
-      const name = document.getElementById('editCarName').value;
-      const danyaCost = document.getElementById('editCarDanyaCost').value;
-      const dimaCost = document.getElementById('editCarDimaCost').value;
-      const sold = document.getElementById('editCarSold').value;
-      if (!name) return alert('Заполните модель');
-      sendAction({ action: 'editCar', row, name, danyaCost: Number(danyaCost) || 0, dimaCost: Number(dimaCost) || 0, sold });
-    }
-
-    function confirmDeleteCar(row, name) {
-      if (confirm('Удалить машину «' + name + '» и вернуть вложения в банк?')) {
-        sendAction({ action: 'deleteCar', row });
+    async function saveAddCar() {
+      const name = document.getElementById('addCarName').value.trim();
+      if (!name) return alert('Введите название машины');
+      const ok = await sendAction({
+        action: 'addCar',
+        name,
+        danyaCost: Number(document.getElementById('addDanyaCost').value) || 0,
+        dimaCost: Number(document.getElementById('addDimaCost').value) || 0,
+        sold: Number(document.getElementById('addCarSold').value) || 0
+      });
+      if (ok) {
+        document.getElementById('addCarName').value = '';
+        document.getElementById('addDanyaCost').value = '';
+        document.getElementById('addDimaCost').value = '';
+        document.getElementById('addCarSold').value = '';
+        updateAddCarPreview();
+        closeModal('addModal');
       }
     }
 
-    function deleteCarFromModal() {
-      const row = document.getElementById('editCarRow').value;
-      const name = document.getElementById('editCarName').value;
-      confirmDeleteCar(row, name);
+    function openEditModal(row) {
+      const car = appState.cars.find(c => c.row === row);
+      if (!car) return;
+      document.getElementById('editCarRow').value = car.row;
+      document.getElementById('editCarName').value = car.name;
+      document.getElementById('editDanyaCost').value = car.danyaCost;
+      document.getElementById('editDimaCost').value = car.dimaCost;
+      document.getElementById('editCarSold').value = car.sold;
+      updateEditCarPreview();
+      openModal('editModal');
+    }
+    function updateEditCarPreview() {
+      const da = Number(document.getElementById('editDanyaCost').value) || 0;
+      const di = Number(document.getElementById('editDimaCost').value) || 0;
+      document.getElementById('editTotalCostPreview').innerText = 'Общий расход: ' + fmt(da + di);
+    }
+    async function saveEditCar() {
+      const row = Number(document.getElementById('editCarRow').value);
+      const name = document.getElementById('editCarName').value.trim();
+      if (!name) return alert('Введите название машины');
+      const ok = await sendAction({
+        action: 'editCar',
+        row,
+        name,
+        danyaCost: Number(document.getElementById('editDanyaCost').value) || 0,
+        dimaCost: Number(document.getElementById('editDimaCost').value) || 0,
+        sold: Number(document.getElementById('editCarSold').value) || 0
+      });
+      if (ok) closeModal('editModal');
+    }
+    async function deleteCurrentCar() {
+      if (!confirm('Точно удалить эту машину? Банк и доли пересчитаются.')) return;
+      const row = Number(document.getElementById('editCarRow').value);
+      const ok = await sendAction({ action: 'deleteCar', row });
+      if (ok) closeModal('editModal');
     }
 
-    function openSell(row, name) {
-      document.getElementById('sellRow').value = row;
-      document.getElementById('sellTitle').innerText = 'Продажа: ' + name;
-      document.getElementById('sellPrice').value = '';
+    function openSellModal(row) {
+      const car = appState.cars.find(c => c.row === row);
+      if (!car) return;
+      document.getElementById('sellCarRow').value = car.row;
+      document.getElementById('sellCarTitle').innerText = `${car.name} (Вложено: ${fmt(car.cost)})`;
+      document.getElementById('sellCarPrice').value = '';
       openModal('sellModal');
     }
-
-    function confirmSell() {
-      const row = document.getElementById('sellRow').value;
-      const sold = document.getElementById('sellPrice').value;
-      if (!sold) return alert('Введите сумму продажи');
-      sendAction({ action: 'sellCar', row, sold });
+    async function saveSellCar() {
+      const row = Number(document.getElementById('sellCarRow').value);
+      const sold = Number(document.getElementById('sellCarPrice').value) || 0;
+      if (sold <= 0) return alert('Введите сумму продажи больше 0');
+      const ok = await sendAction({ action: 'sellCar', row, sold });
+      if (ok) closeModal('sellModal');
     }
 
-    function saveTools() {
-      const amount = document.getElementById('toolsAmount').value;
-      if (!amount) return alert('Введите сумму');
-      document.getElementById('toolsAmount').value = '';
-      sendAction({ action: 'addTools', amount });
-    }
-
-    function openEditTools() {
-      document.getElementById('editToolsValue').value = appData.summary.tools;
-      openModal('editToolsModal');
-    }
-
-    function saveToolsEdit() {
-      const value = document.getElementById('editToolsValue').value;
-      if (value === '') return alert('Введите значение');
-      sendAction({ action: 'editTools', value });
-    }
-
-    function openModal(id) { document.getElementById(id).classList.add('active'); }
-    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('active')); }
-
+    initDecor();
     loadData();
   </script>
 </body>
