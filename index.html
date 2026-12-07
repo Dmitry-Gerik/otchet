@@ -3,358 +3,293 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Учет Авто</title>
+  <title>Мой Бюджет</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #131c26);
-      --sec-bg: var(--tg-theme-secondary-bg-color, #1e2a38);
+      --bg: var(--tg-theme-bg-color, #18222d);
+      --sec-bg: var(--tg-theme-secondary-bg-color, #212d3b);
       --text: var(--tg-theme-text-color, #ffffff);
-      --hint: var(--tg-theme-hint-color, #8b9bb0);
+      --hint: var(--tg-theme-hint-color, #7d8b99);
       --btn: var(--tg-theme-button-color, #2ea6ff);
       --btn-text: var(--tg-theme-button-text-color, #ffffff);
-      --green: #31b545;
-      --red: #e53935;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: var(--bg); color: var(--text); margin: 0; padding: 28px 16px 16px; position: relative; overflow-x: hidden; }
-
-    /* Новогодняя гирлянда сверху */
-    .garland { position: fixed; top: 0; left: 0; right: 0; height: 18px; display: flex; justify-content: space-around; z-index: 200; pointer-events: none; }
-    .bulb { width: 10px; height: 14px; border-radius: 50%; animation: glow 1.5s infinite alternate; }
-    .bulb:nth-child(4n+1) { background: #ff4d4d; box-shadow: 0 2px 10px #ff4d4d; animation-delay: 0s; }
-    .bulb:nth-child(4n+2) { background: #ffd700; box-shadow: 0 2px 10px #ffd700; animation-delay: 0.4s; }
-    .bulb:nth-child(4n+3) { background: #31b545; box-shadow: 0 2px 10px #31b545; animation-delay: 0.8s; }
-    .bulb:nth-child(4n+4) { background: #2ea6ff; box-shadow: 0 2px 10px #2ea6ff; animation-delay: 1.2s; }
-    @keyframes glow { from { opacity: 0.4; transform: scale(0.9); } to { opacity: 1; transform: scale(1.1); } }
-
-    /* Падающий снег */
-    .snow-container { position: fixed; inset: 0; pointer-events: none; z-index: 150; overflow: hidden; }
-    .snowflake { position: absolute; top: -20px; color: rgba(255, 255, 255, 0.65); user-select: none; animation: fall linear infinite; }
-    @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
-
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; position: relative; z-index: 10; }
-    .card { background: var(--sec-bg); padding: 14px; border-radius: 12px; position: relative; border: 1px solid rgba(255,255,255,0.06); }
-    .card.clickable { cursor: pointer; }
-    .card.clickable:active { opacity: 0.8; }
-    .card.full { grid-column: span 2; background: var(--sec-bg); }
-    .label { font-size: 12px; color: var(--hint); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
-    .val { font-size: 20px; font-weight: 700; }
-    .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; position: relative; z-index: 10; }
-    .btn-sec { background: var(--sec-bg); color: var(--text); }
-    .btn-small { padding: 6px 10px; font-size: 12px; width: auto; margin: 0; border-radius: 8px; }
-    
-    .controls { margin: 16px 0 12px; position: relative; z-index: 10; }
-    .search-input { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(125,139,153,0.3); background: var(--sec-bg); color: var(--text); font-size: 15px; margin-bottom: 8px; }
-    .filters { display: flex; gap: 6px; }
-    .filter-btn { flex: 1; padding: 8px; border-radius: 8px; border: none; background: var(--sec-bg); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
-    .filter-btn.active { background: var(--btn); color: var(--btn-text); }
-
-    .car-item { background: var(--sec-bg); padding: 14px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; position: relative; z-index: 10; }
-    .car-info { flex: 1; }
-    .car-title { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
-    .car-sub { font-size: 13px; color: var(--hint); }
-    .car-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-    .profit { font-weight: 700; font-size: 15px; }
-    .pos { color: var(--green); }
-    .neg { color: var(--red); }
-
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); padding: 20px; align-items: center; justify-content: center; z-index: 300; }
-    .modal.active { display: flex; }
-    .modal-box { background: var(--bg); width: 100%; max-width: 400px; padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); }
-    .modal-box input { width: 100%; padding: 12px; margin: 6px 0 14px; border-radius: 10px; border: 1px solid var(--hint); background: var(--sec-bg); color: var(--text); font-size: 16px; }
-    .loader { text-align: center; padding: 20px; color: var(--hint); }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    .card {
+      background-color: var(--sec-bg);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .header-stats {
+      display: flex;
+      justify-content: space-between;
+      text-align: center;
+    }
+    .stat-box h3 { margin: 0; font-size: 20px; }
+    .stat-box p { margin: 4px 0 0; font-size: 12px; color: var(--hint); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      background: var(--sec-bg);
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      opacity: 0.6;
+    }
+    .tab.active {
+      opacity: 1;
+      background: var(--btn);
+      color: var(--btn-text);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(125, 139, 153, 0.15);
+    }
+    .row:last-child { border-bottom: none; }
+    .progress-bar {
+      height: 8px;
+      background: rgba(125, 139, 153, 0.2);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--btn);
+      transition: width 0.3s;
+    }
+    .form-group { display: flex; gap: 8px; margin-top: 10px; }
+    select, input, button {
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+    }
+    select, input {
+      background: var(--bg);
+      color: var(--text);
+      flex: 1;
+    }
+    button {
+      background: var(--btn);
+      color: var(--btn-text);
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .hidden { display: none; }
+    .danger { color: #ff595a; }
+    .success { color: #31b545; }
   </style>
 </head>
 <body>
 
-  <!-- Гирлянда и снег -->
-  <div class="garland" id="garland"></div>
-  <div class="snow-container" id="snowContainer"></div>
+  <div id="loader" style="text-align:center; padding: 40px;">Загрузка данных...</div>
 
-  <div class="grid">
-    <div class="card full clickable" onclick="openEditSummary('bank', 'Свободный банк (на руках)')">
-      <div class="label"><span>Свободный банк (на руках)</span><span>✎ Изм.</span></div>
-      <div class="val" id="bank">0 ₽</div>
-    </div>
-    <div class="card clickable" onclick="openEditSummary('danya', 'Все деньги Дани')">
-      <div class="label"><span>Все деньги Дани</span><span>✎</span></div>
-      <div class="val" id="danya">0 ₽</div>
-    </div>
-    <div class="card clickable" onclick="openEditSummary('dima', 'Все деньги Димы')">
-      <div class="label"><span>Все деньги Димы</span><span>✎</span></div>
-      <div class="val" id="dima">0 ₽</div>
-    </div>
-    <div class="card full clickable" style="display: flex; justify-content: space-between; align-items: center;" onclick="openEditSummary('tools', 'Потрачено на инструменты')">
-      <div>
-        <div class="label"><span>Потрачено на инструменты</span><span style="margin-left:6px;">✎</span></div>
-        <div class="val" id="tools" style="font-size: 17px;">0 ₽</div>
+  <div id="app" class="hidden">
+    <div class="card header-stats">
+      <div class="stat-box">
+        <h3 id="daily-limit">0 ₽</h3>
+        <p>Лимит на день</p>
       </div>
-      <button class="btn btn-small" style="padding: 8px 14px; font-size: 14px;" onclick="event.stopPropagation(); openModal('toolsModal')">+ Расход</button>
+      <div class="stat-box">
+        <h3 id="assets-total" class="success">0 ₽</h3>
+        <p>Активы</p>
+      </div>
+      <div class="stat-box">
+        <h3 id="debt-total" class="danger">0 ₽</h3>
+        <p>Долг кредитка</p>
+      </div>
     </div>
-  </div>
 
-  <button class="btn" onclick="openModal('addModal')">+ Добавить машину</button>
-
-  <div class="controls">
-    <input type="text" class="search-input" id="searchInput" placeholder="Поиск по модели авто..." oninput="applyFilters()">
-    <div class="filters">
-      <button class="filter-btn active" id="flt-all" onclick="setFilter('all')">Все</button>
-      <button class="filter-btn" id="flt-active" onclick="setFilter('active')">В продаже</button>
-      <button class="filter-btn" id="flt-sold" onclick="setFilter('sold')">Проданные</button>
+    <div class="card">
+      <div style="font-weight: 600; margin-bottom: 6px;">Добавить трату (в неделю)</div>
+      <div class="form-group">
+        <select id="expense-category">
+          <option value="6">Т-Банк</option>
+          <option value="7">ТТС (Проезд)</option>
+          <option value="8">Обеды</option>
+          <option value="9">Кушать</option>
+          <option value="10">Энергетики</option>
+          <option value="11">Никотин</option>
+        </select>
+        <input type="number" id="expense-amount" placeholder="Сумма ₽">
+        <button onclick="addExpense()" id="add-btn">+</button>
+      </div>
+      <button onclick="addFare()" id="fare-btn" style="width: 100%; margin-top: 8px; opacity: 0.9;">
+        🚌 Списать проезд по ТТС (<span id="fare-btn-price">21</span> ₽)
+      </button>
     </div>
-  </div>
 
-  <div id="carsList"><div class="loader">Загрузка данных...</div></div>
-
-  <!-- Модалка добавления машины -->
-  <div class="modal" id="addModal">
-    <div class="modal-box">
-      <h3 style="margin-top:0">Новая машина</h3>
-      <label class="label">Модель (например: ВАЗ 2107)</label>
-      <input type="text" id="carName" placeholder="ВАЗ 2107">
-      <label class="label">Себестоимость (₽)</label>
-      <input type="number" id="carCost" placeholder="38000">
-      <label class="label">Продана за (оставьте 0, если еще в продаже)</label>
-      <input type="number" id="carSold" placeholder="0" value="0">
-      <button class="btn" onclick="saveCar()">Сохранить</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('weekly', this)">Неделя</div>
+      <div class="tab" onclick="switchTab('monthly', this)">Месяц</div>
+      <div class="tab" onclick="switchTab('assets', this)">Активы / Долги</div>
     </div>
-  </div>
 
-  <!-- Модалка редактирования машины -->
-  <div class="modal" id="editCarModal">
-    <div class="modal-box">
-      <h3 style="margin-top:0">Редактировать авто</h3>
-      <input type="hidden" id="editCarRow">
-      <label class="label">Модель</label>
-      <input type="text" id="editCarName">
-      <label class="label">Себестоимость (₽)</label>
-      <input type="number" id="editCarCost">
-      <label class="label">Продана за (₽, 0 если в продаже)</label>
-      <input type="number" id="editCarSold">
-      <button class="btn" onclick="saveEditCar()">Сохранить изменения</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
+    <div id="tab-weekly" class="card">
+      <div class="row">
+        <span>Остаток на неделю:</span>
+        <strong id="w-left">0 ₽</strong>
+      </div>
+      <div class="progress-bar"><div id="w-progress" class="progress-fill"></div></div>
+      <div style="font-size: 12px; color: var(--hint); margin-bottom: 12px;">
+        Потрачено <span id="w-spent">0</span> ₽ из <span id="w-budget">0</span> ₽
+      </div>
+      <div id="w-list"></div>
     </div>
-  </div>
 
-  <!-- Модалка быстрой продажи -->
-  <div class="modal" id="sellModal">
-    <div class="modal-box">
-      <h3 style="margin-top:0" id="sellTitle">Продать авто</h3>
-      <input type="hidden" id="sellRow">
-      <label class="label">Сумма продажи (₽)</label>
-      <input type="number" id="sellPrice" placeholder="45000">
-      <button class="btn" onclick="confirmSell()">Подтвердить продажу</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
+    <div id="tab-monthly" class="card hidden">
+      <div class="row">
+        <span>Остаток на месяц:</span>
+        <strong id="m-left">0 ₽</strong>
+      </div>
+      <div class="progress-bar"><div id="m-progress" class="progress-fill"></div></div>
+      <div style="font-size: 12px; color: var(--hint); margin-bottom: 12px;">
+        Потрачено <span id="m-spent">0</span> ₽ из <span id="m-budget">0</span> ₽
+      </div>
+      <div id="m-list"></div>
     </div>
-  </div>
 
-  <!-- Модалка добавления расхода на инструменты -->
-  <div class="modal" id="toolsModal">
-    <div class="modal-box">
-      <h3 style="margin-top:0">Добавить расход на инструменты</h3>
-      <label class="label">Сумма (₽)</label>
-      <input type="number" id="toolsAmount" placeholder="1500">
-      <button class="btn" onclick="saveTools()">Добавить</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
-    </div>
-  </div>
-
-  <!-- Модалка редактирования итоговых сумм -->
-  <div class="modal" id="editSummaryModal">
-    <div class="modal-box">
-      <h3 style="margin-top:0" id="summaryModalTitle">Изменить сумму</h3>
-      <input type="hidden" id="summaryField">
-      <label class="label">Новое значение (₽)</label>
-      <input type="number" id="summaryValue">
-      <button class="btn" onclick="saveSummaryEdit()">Сохранить</button>
-      <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
+    <div id="tab-assets" class="card hidden">
+      <div style="font-weight: 600; margin-bottom: 8px;">Мои активы</div>
+      <div id="assets-list" style="margin-bottom: 16px;"></div>
+      
+      <div style="font-weight: 600; margin-bottom: 8px;">Кредитная карта</div>
+      <div class="row"><span>Общий долг:</span><strong id="d-total" class="danger">0 ₽</strong></div>
+      <div class="row"><span>1 за месяц:</span><span id="d-m1">0 ₽</span></div>
+      <div class="row"><span>2 за месяц:</span><span id="d-m2">0 ₽</span></div>
     </div>
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbw9Fk6iAJ9oFEKwkcPiMpVIOiPwtQrj5rp4u22NM35OiVerMSUE95BfWUvFBg_eHwRZ/exec";
     const tg = window.Telegram.WebApp;
     tg.expand();
 
-    // Генерация гирлянды и снежинок
-    const garland = document.getElementById('garland');
-    for (let i = 0; i < 16; i++) {
-      const b = document.createElement('div');
-      b.className = 'bulb';
-      garland.appendChild(b);
-    }
-    const snowContainer = document.getElementById('snowContainer');
-    const flakes = ['❄', '❅', '❆', '•'];
-    for (let i = 0; i < 22; i++) {
-      const s = document.createElement('div');
-      s.className = 'snowflake';
-      s.innerText = flakes[Math.floor(Math.random() * flakes.length)];
-      s.style.left = Math.random() * 100 + 'vw';
-      s.style.fontSize = (Math.random() * 10 + 10) + 'px';
-      s.style.animationDuration = (Math.random() * 5 + 5) + 's';
-      s.style.animationDelay = (Math.random() * 5) + 's';
-      snowContainer.appendChild(s);
-    }
-
-    let appData = { summary: { bank: 0, danyaTotal: 0, dimaTotal: 0, tools: 0 }, cars: [] };
-    let currentFilter = 'all';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwU0mQc0AmUqwnOWLXMTEA9gaQ7iQMuc-KVLdy0wds_WBhcNwUVd_qTJWFFqE-S1f2N/exec';
+    let globalFarePrice = 21;
 
     function fmt(num) {
-      return Number(num).toLocaleString('ru-RU') + ' ₽';
-    }
-
-    function setFilter(filter) {
-      currentFilter = filter;
-      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('flt-' + filter).classList.add('active');
-      applyFilters();
-    }
-
-    function applyFilters() {
-      const query = document.getElementById('searchInput').value.toLowerCase().trim();
-      const filtered = appData.cars.slice().reverse().filter(car => {
-        const matchesSearch = car.name.toLowerCase().includes(query);
-        const isSold = car.sold > 0;
-        if (currentFilter === 'active') return matchesSearch && !isSold;
-        if (currentFilter === 'sold') return matchesSearch && isSold;
-        return matchesSearch;
-      });
-      renderCarsList(filtered);
-    }
-
-    function renderCarsList(cars) {
-      const list = document.getElementById('carsList');
-      list.innerHTML = '';
-      if (cars.length === 0) {
-        list.innerHTML = '<div class="loader">Ничего не найдено</div>';
-        return;
-      }
-      cars.forEach(car => {
-        const isSold = car.sold > 0;
-        const div = document.createElement('div');
-        div.className = 'car-item';
-        div.innerHTML = `
-          <div class="car-info">
-            <div class="car-title">${car.name}</div>
-            <div class="car-sub">Себес: ${fmt(car.cost)} ${isSold ? '• Продана: ' + fmt(car.sold) : '• В продаже'}</div>
-            ${isSold ? `<div class="car-sub" style="margin-top:2px;">Даня: ${fmt(car.danya)} | Дима: ${fmt(car.dima)}</div>` : ''}
-          </div>
-          <div class="car-actions">
-            ${isSold 
-              ? `<div class="profit pos">+${fmt(car.profit)}</div>` 
-              : `<button class="btn btn-small" onclick="openSell(${car.row}, '${car.name.replace(/'/g, "\'")}')">Продать</button>`
-            }
-            <button class="btn btn-small btn-sec" style="border: 1px solid rgba(125,139,153,0.3);" onclick="openEditCar(${car.row})">✎ Изм.</button>
-          </div>
-        `;
-        list.appendChild(div);
-      });
-    }
-
-    function render(data) {
-      appData = data;
-      document.getElementById('bank').innerText = fmt(data.summary.bank);
-      document.getElementById('danya').innerText = fmt(data.summary.danyaTotal);
-      document.getElementById('dima').innerText = fmt(data.summary.dimaTotal);
-      document.getElementById('tools').innerText = fmt(data.summary.tools);
-      applyFilters();
+      if (num === '' || num === null || num === undefined) return '0';
+      const n = Number(num);
+      return isNaN(n) ? num : Math.round(n * 100) / 100;
     }
 
     async function loadData() {
       try {
-        const res = await fetch(API_URL);
+        const res = await fetch(API_URL, { redirect: 'follow' });
         const data = await res.json();
-        render(data);
-      } catch (e) {
-        document.getElementById('carsList').innerHTML = '<div class="loader">Ошибка загрузки данных</div>';
+        renderData(data);
+      } catch (err) {
+        document.getElementById('loader').innerText = 'Ошибка сети: ' + err.message;
       }
     }
 
-    async function sendAction(payload) {
-      closeModals();
-      document.getElementById('carsList').innerHTML = '<div class="loader">Обновление...</div>';
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        body: JSON.stringify(payload)
+    function renderData(data) {
+      globalFarePrice = data.farePrice || 21;
+      document.getElementById('fare-btn-price').innerText = fmt(globalFarePrice);
+      document.getElementById('daily-limit').innerText = `${fmt(data.dailyLimit)} ₽`;
+      document.getElementById('assets-total').innerText = `${fmt(data.assets.total)} ₽`;
+      document.getElementById('debt-total').innerText = `${fmt(data.debt.total)} ₽`;
+
+      document.getElementById('w-left').innerText = `${fmt(data.weekly.left)} ₽`;
+      document.getElementById('w-spent').innerText = fmt(data.weekly.spent);
+      document.getElementById('w-budget').innerText = fmt(data.weekly.budget);
+      const wPct = data.weekly.budget ? Math.min((data.weekly.spent / data.weekly.budget) * 100, 100) : 0;
+      document.getElementById('w-progress').style.width = `${wPct}%`;
+      document.getElementById('w-list').innerHTML = data.weekly.expenses.map(item => 
+        `<div class="row"><span>${item.name}</span><strong>${fmt(item.amount)} ₽</strong></div>`
+      ).join('');
+
+      document.getElementById('m-left').innerText = `${fmt(data.monthly.left)} ₽`;
+      document.getElementById('m-spent').innerText = fmt(data.monthly.spent);
+      document.getElementById('m-budget').innerText = fmt(data.monthly.budget);
+      const mPct = data.monthly.budget ? Math.min((data.monthly.spent / data.monthly.budget) * 100, 100) : 0;
+      document.getElementById('m-progress').style.width = `${mPct}%`;
+      document.getElementById('m-list').innerHTML = data.monthly.expenses.map(item => 
+        `<div class="row"><span>${item.name}</span><strong>${fmt(item.amount)} ₽</strong></div>`
+      ).join('');
+
+      const assetsHtml = data.assets.items
+        .filter(item => item.name || item.amount !== '')
+        .map(item => `<div class="row"><span>${item.name || 'Накопления'}</span><strong>${fmt(item.amount)} ₽</strong></div>`)
+        .join('');
+      document.getElementById('assets-list').innerHTML = assetsHtml;
+
+      document.getElementById('d-total').innerText = `${fmt(data.debt.total)} ₽`;
+      document.getElementById('d-m1').innerText = `${fmt(data.debt.m1)} ₽`;
+      document.getElementById('d-m2').innerText = `${fmt(data.debt.m2)} ₽`;
+
+      document.getElementById('loader').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+    }
+
+    async function sendExpense(row, amount) {
+      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+      const addBtn = document.getElementById('add-btn');
+      const fareBtn = document.getElementById('fare-btn');
+      addBtn.disabled = true;
+      fareBtn.disabled = true;
+      addBtn.innerText = '...';
+      
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ row: row, amount: amount })
+        });
+        document.getElementById('expense-amount').value = '';
+        await new Promise(r => setTimeout(r, 1200));
+        await loadData();
+      } catch (e) {
+        alert('Ошибка отправки');
+      } finally {
+        addBtn.disabled = false;
+        fareBtn.disabled = false;
+        addBtn.innerText = '+';
+      }
+    }
+
+    function addExpense() {
+      const row = document.getElementById('expense-category').value;
+      const amount = document.getElementById('expense-amount').value;
+      if (!amount || Number(amount) <= 0) return;
+      sendExpense(row, amount);
+    }
+
+    function addFare() {
+      sendExpense(7, globalFarePrice);
+    }
+
+    function switchTab(tabName, el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      
+      ['weekly', 'monthly', 'assets'].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.add('hidden');
       });
-      const data = await res.json();
-      render(data);
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
     }
-
-    function saveCar() {
-      const name = document.getElementById('carName').value;
-      const cost = document.getElementById('carCost').value;
-      const sold = document.getElementById('carSold').value;
-      if (!name || !cost) return alert('Введите модель и себестоимость');
-      document.getElementById('carName').value = '';
-      document.getElementById('carCost').value = '';
-      document.getElementById('carSold').value = '0';
-      sendAction({ action: 'addCar', name, cost, sold });
-    }
-
-    function openEditCar(row) {
-      const car = appData.cars.find(c => c.row === row);
-      if (!car) return;
-      document.getElementById('editCarRow').value = car.row;
-      document.getElementById('editCarName').value = car.name;
-      document.getElementById('editCarCost').value = car.cost;
-      document.getElementById('editCarSold').value = car.sold;
-      openModal('editCarModal');
-    }
-
-    function saveEditCar() {
-      const row = document.getElementById('editCarRow').value;
-      const name = document.getElementById('editCarName').value;
-      const cost = document.getElementById('editCarCost').value;
-      const sold = document.getElementById('editCarSold').value;
-      if (!name || cost === '') return alert('Заполните модель и себестоимость');
-      sendAction({ action: 'editCar', row, name, cost, sold });
-    }
-
-    function openSell(row, name) {
-      document.getElementById('sellRow').value = row;
-      document.getElementById('sellTitle').innerText = 'Продажа: ' + name;
-      document.getElementById('sellPrice').value = '';
-      openModal('sellModal');
-    }
-
-    function confirmSell() {
-      const row = document.getElementById('sellRow').value;
-      const sold = document.getElementById('sellPrice').value;
-      if (!sold) return alert('Введите сумму продажи');
-      sendAction({ action: 'sellCar', row, sold });
-    }
-
-    function saveTools() {
-      const amount = document.getElementById('toolsAmount').value;
-      if (!amount) return alert('Введите сумму');
-      document.getElementById('toolsAmount').value = '';
-      sendAction({ action: 'addTools', amount });
-    }
-
-    function openEditSummary(field, title) {
-      document.getElementById('summaryField').value = field;
-      document.getElementById('summaryModalTitle').innerText = title;
-      let currentVal = 0;
-      if (field === 'bank') currentVal = appData.summary.bank;
-      if (field === 'danya') currentVal = appData.summary.danyaTotal;
-      if (field === 'dima') currentVal = appData.summary.dimaTotal;
-      if (field === 'tools') currentVal = appData.summary.tools;
-      document.getElementById('summaryValue').value = currentVal;
-      openModal('editSummaryModal');
-    }
-
-    function saveSummaryEdit() {
-      const field = document.getElementById('summaryField').value;
-      const value = document.getElementById('summaryValue').value;
-      if (value === '') return alert('Введите значение');
-      sendAction({ action: 'editSummary', field, value });
-    }
-
-    function openModal(id) { document.getElementById(id).classList.add('active'); }
-    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('active')); }
 
     loadData();
   </script>
