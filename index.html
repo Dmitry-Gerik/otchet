@@ -19,7 +19,6 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background: var(--bg); color: var(--text); margin: 0; padding: 28px 16px 16px; position: relative; overflow-x: hidden; }
 
-    /* Новогодняя гирлянда сверху */
     .garland { position: fixed; top: 0; left: 0; right: 0; height: 18px; display: flex; justify-content: space-around; z-index: 200; pointer-events: none; }
     .bulb { width: 10px; height: 14px; border-radius: 50%; animation: glow 1.5s infinite alternate; }
     .bulb:nth-child(4n+1) { background: #ff4d4d; box-shadow: 0 2px 10px #ff4d4d; animation-delay: 0s; }
@@ -28,7 +27,6 @@
     .bulb:nth-child(4n+4) { background: #2ea6ff; box-shadow: 0 2px 10px #2ea6ff; animation-delay: 1.2s; }
     @keyframes glow { from { opacity: 0.4; transform: scale(0.9); } to { opacity: 1; transform: scale(1.1); } }
 
-    /* Падающий снег */
     .snow-container { position: fixed; inset: 0; pointer-events: none; z-index: 150; overflow: hidden; }
     .snowflake { position: absolute; top: -20px; color: rgba(255, 255, 255, 0.65); user-select: none; animation: fall linear infinite; }
     @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
@@ -53,7 +51,7 @@
     .car-item { background: var(--sec-bg); padding: 14px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; position: relative; z-index: 10; }
     .car-info { flex: 1; }
     .car-title { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
-    .car-sub { font-size: 13px; color: var(--hint); }
+    .car-sub { font-size: 13px; color: var(--hint); line-height: 1.35; }
     .car-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
     .profit { font-weight: 700; font-size: 15px; }
     .pos { color: var(--green); }
@@ -61,14 +59,15 @@
 
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); padding: 20px; align-items: center; justify-content: center; z-index: 300; }
     .modal.active { display: flex; }
-    .modal-box { background: var(--bg); width: 100%; max-width: 400px; padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); }
-    .modal-box input { width: 100%; padding: 12px; margin: 6px 0 14px; border-radius: 10px; border: 1px solid var(--hint); background: var(--sec-bg); color: var(--text); font-size: 16px; }
+    .modal-box { background: var(--bg); width: 100%; max-width: 400px; padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); max-height: 90vh; overflow-y: auto; }
+    .modal-box input { width: 100%; padding: 12px; margin: 6px 0 12px; border-radius: 10px; border: 1px solid var(--hint); background: var(--sec-bg); color: var(--text); font-size: 16px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .total-preview { font-size: 13px; color: var(--hint); margin-bottom: 12px; text-align: right; }
     .loader { text-align: center; padding: 20px; color: var(--hint); }
   </style>
 </head>
 <body>
 
-  <!-- Гирлянда и снег -->
   <div class="garland" id="garland"></div>
   <div class="snow-container" id="snowContainer"></div>
 
@@ -94,7 +93,7 @@
     </div>
   </div>
 
-  <button class="btn" onclick="openModal('addModal')">+ Добавить машину</button>
+  <button class="btn" onclick="openAddModal()">+ Добавить машину</button>
 
   <div class="controls">
     <input type="text" class="search-input" id="searchInput" placeholder="Поиск по модели авто..." oninput="applyFilters()">
@@ -113,9 +112,18 @@
       <h3 style="margin-top:0">Новая машина</h3>
       <label class="label">Модель (например: ВАЗ 2107)</label>
       <input type="text" id="carName" placeholder="ВАЗ 2107">
-      <label class="label">Себестоимость (₽)</label>
-      <input type="number" id="carCost" placeholder="38000">
-      <label class="label">Продана за (оставьте 0, если еще в продаже)</label>
+      <div class="row-2">
+        <div>
+          <label class="label">Вложил Даня (₽)</label>
+          <input type="number" id="carDanyaIn" placeholder="0" oninput="updateCostPreview('add')">
+        </div>
+        <div>
+          <label class="label">Вложил Дима (₽)</label>
+          <input type="number" id="carDimaIn" placeholder="0" oninput="updateCostPreview('add')">
+        </div>
+      </div>
+      <div class="total-preview" id="addTotalPreview">Общий себес: 0 ₽</div>
+      <label class="label">Продана за (0 если еще в продаже)</label>
       <input type="number" id="carSold" placeholder="0" value="0">
       <button class="btn" onclick="saveCar()">Сохранить</button>
       <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
@@ -129,8 +137,17 @@
       <input type="hidden" id="editCarRow">
       <label class="label">Модель</label>
       <input type="text" id="editCarName">
-      <label class="label">Себестоимость (₽)</label>
-      <input type="number" id="editCarCost">
+      <div class="row-2">
+        <div>
+          <label class="label">Вложил Даня (₽)</label>
+          <input type="number" id="editCarDanyaIn" oninput="updateCostPreview('edit')">
+        </div>
+        <div>
+          <label class="label">Вложил Дима (₽)</label>
+          <input type="number" id="editCarDimaIn" oninput="updateCostPreview('edit')">
+        </div>
+      </div>
+      <div class="total-preview" id="editTotalPreview">Общий себес: 0 ₽</div>
       <label class="label">Продана за (₽, 0 если в продаже)</label>
       <input type="number" id="editCarSold">
       <button class="btn" onclick="saveEditCar()">Сохранить изменения</button>
@@ -178,7 +195,6 @@
     const tg = window.Telegram.WebApp;
     tg.expand();
 
-    // Генерация гирлянды и снежинок
     const garland = document.getElementById('garland');
     for (let i = 0; i < 16; i++) {
       const b = document.createElement('div');
@@ -203,6 +219,18 @@
 
     function fmt(num) {
       return Number(num).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    function updateCostPreview(mode) {
+      if (mode === 'add') {
+        const d1 = Number(document.getElementById('carDanyaIn').value) || 0;
+        const d2 = Number(document.getElementById('carDimaIn').value) || 0;
+        document.getElementById('addTotalPreview').innerText = 'Общий себес: ' + fmt(d1 + d2);
+      } else {
+        const d1 = Number(document.getElementById('editCarDanyaIn').value) || 0;
+        const d2 = Number(document.getElementById('editCarDimaIn').value) || 0;
+        document.getElementById('editTotalPreview').innerText = 'Общий себес: ' + fmt(d1 + d2);
+      }
     }
 
     function setFilter(filter) {
@@ -239,7 +267,8 @@
           <div class="car-info">
             <div class="car-title">${car.name}</div>
             <div class="car-sub">Себес: ${fmt(car.cost)} ${isSold ? '• Продана: ' + fmt(car.sold) : '• В продаже'}</div>
-            ${isSold ? `<div class="car-sub" style="margin-top:2px;">Даня: ${fmt(car.danya)} | Дима: ${fmt(car.dima)}</div>` : ''}
+            <div class="car-sub" style="margin-top:2px;">Вложили — Даня: ${fmt(car.danyaIn)} | Дима: ${fmt(car.dimaIn)}</div>
+            ${isSold ? `<div class="car-sub" style="margin-top:2px; color:#a3b8cc;">Забрали — Даня: ${fmt(car.danya)} | Дима: ${fmt(car.dima)}</div>` : ''}
           </div>
           <div class="car-actions">
             ${isSold 
@@ -283,15 +312,23 @@
       render(data);
     }
 
+    function openAddModal() {
+      document.getElementById('carName').value = '';
+      document.getElementById('carDanyaIn').value = '';
+      document.getElementById('carDimaIn').value = '';
+      document.getElementById('carSold').value = '0';
+      updateCostPreview('add');
+      openModal('addModal');
+    }
+
     function saveCar() {
       const name = document.getElementById('carName').value;
-      const cost = document.getElementById('carCost').value;
+      const danyaIn = document.getElementById('carDanyaIn').value;
+      const dimaIn = document.getElementById('carDimaIn').value;
       const sold = document.getElementById('carSold').value;
-      if (!name || !cost) return alert('Введите модель и себестоимость');
-      document.getElementById('carName').value = '';
-      document.getElementById('carCost').value = '';
-      document.getElementById('carSold').value = '0';
-      sendAction({ action: 'addCar', name, cost, sold });
+      if (!name) return alert('Введите модель авто');
+      if (!danyaIn && !dimaIn) return alert('Укажите, кто сколько вложил');
+      sendAction({ action: 'addCar', name, danyaIn, dimaIn, sold });
     }
 
     function openEditCar(row) {
@@ -299,18 +336,21 @@
       if (!car) return;
       document.getElementById('editCarRow').value = car.row;
       document.getElementById('editCarName').value = car.name;
-      document.getElementById('editCarCost').value = car.cost;
+      document.getElementById('editCarDanyaIn').value = car.danyaIn;
+      document.getElementById('editCarDimaIn').value = car.dimaIn;
       document.getElementById('editCarSold').value = car.sold;
+      updateCostPreview('edit');
       openModal('editCarModal');
     }
 
     function saveEditCar() {
       const row = document.getElementById('editCarRow').value;
       const name = document.getElementById('editCarName').value;
-      const cost = document.getElementById('editCarCost').value;
+      const danyaIn = document.getElementById('editCarDanyaIn').value;
+      const dimaIn = document.getElementById('editCarDimaIn').value;
       const sold = document.getElementById('editCarSold').value;
-      if (!name || cost === '') return alert('Заполните модель и себестоимость');
-      sendAction({ action: 'editCar', row, name, cost, sold });
+      if (!name) return alert('Введите модель авто');
+      sendAction({ action: 'editCar', row, name, danyaIn, dimaIn, sold });
     }
 
     function openSell(row, name) {
