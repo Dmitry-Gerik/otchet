@@ -40,6 +40,7 @@
     .val { font-size: 20px; font-weight: 700; }
     .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; position: relative; z-index: 10; }
     .btn-sec { background: var(--sec-bg); color: var(--text); }
+    .btn-danger { background: rgba(229, 57, 53, 0.15); color: #ff5252; border: 1px solid rgba(229, 57, 53, 0.4); }
     .btn-small { padding: 6px 10px; font-size: 12px; width: auto; margin: 0; border-radius: 8px; }
     
     .controls { margin: 16px 0 12px; position: relative; z-index: 10; }
@@ -53,6 +54,7 @@
     .car-title { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
     .car-sub { font-size: 13px; color: var(--hint); line-height: 1.35; }
     .car-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .car-btn-row { display: flex; gap: 6px; }
     .profit { font-weight: 700; font-size: 15px; }
     .pos { color: var(--green); }
     .neg { color: var(--red); }
@@ -151,6 +153,7 @@
       <label class="label">Продана за (₽, 0 если в продаже)</label>
       <input type="number" id="editCarSold">
       <button class="btn" onclick="saveEditCar()">Сохранить изменения</button>
+      <button class="btn btn-danger" onclick="deleteCurrentCar()">🗑 Удалить машину</button>
       <button class="btn btn-sec" onclick="closeModals()">Отмена</button>
     </div>
   </div>
@@ -270,14 +273,17 @@
             <div class="car-title">${car.name}</div>
             <div class="car-sub">Себес: ${fmt(car.cost)} ${isSold ? '• Продана: ' + fmt(car.sold) : '• В продаже'}</div>
             <div class="car-sub">Вложили — Даня: ${fmt(danyaIn)} | Дима: ${fmt(dimaIn)}</div>
-            ${isSold ? `<div class="car-sub">Забрали — Даня: ${fmt(car.danya)} | Дима: ${fmt(car.dima)}</div>` : ''}
+            ${isSold ? `<div class="car-sub" style="margin-top:2px;">Забрали — Даня: ${fmt(car.danya)} | Дима: ${fmt(car.dima)}</div>` : ''}
           </div>
           <div class="car-actions">
             ${isSold 
               ? `<div class="profit pos">+${fmt(car.profit)}</div>` 
               : `<button class="btn btn-small" onclick="openSell(${car.row}, '${car.name.replace(/'/g, "\'")}')">Продать</button>`
             }
-            <button class="btn btn-small btn-sec" style="border: 1px solid rgba(125,139,153,0.3);" onclick="openEditCar(${car.row})">✎ Изм.</button>
+            <div class="car-btn-row">
+              <button class="btn btn-small btn-sec" style="border: 1px solid rgba(125,139,153,0.3);" onclick="openEditCar(${car.row})">✎</button>
+              <button class="btn btn-small btn-danger" onclick="confirmDeleteCar(${car.row}, '${car.name.replace(/'/g, "\'")}')">🗑</button>
+            </div>
           </div>
         `;
         list.appendChild(div);
@@ -295,7 +301,7 @@
 
     async function loadData() {
       try {
-        const res = await fetch(API_URL);
+        const res = await fetch(API_URL + '?t=' + Date.now());
         const data = await res.json();
         render(data);
       } catch (e) {
@@ -348,6 +354,20 @@
       const sold = document.getElementById('editCarSold').value;
       if (!name) return alert('Заполните модель');
       sendAction({ action: 'editCar', row, name, danyaCost: Number(danyaCost) || 0, dimaCost: Number(dimaCost) || 0, sold });
+    }
+
+    function confirmDeleteCar(row, name) {
+      if (confirm('Удалить машину «' + name + '» из таблицы?')) {
+        sendAction({ action: 'deleteCar', row });
+      }
+    }
+
+    function deleteCurrentCar() {
+      const row = document.getElementById('editCarRow').value;
+      const name = document.getElementById('editCarName').value;
+      if (confirm('Удалить машину «' + name + '» из таблицы?')) {
+        sendAction({ action: 'deleteCar', row });
+      }
     }
 
     function openSell(row, name) {
